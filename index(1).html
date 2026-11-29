@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Andrea’s Big Red Button</title>
+<style>
+:root{--bg1:#ffe0f0;--bg2:#ffd9a8;--card:#ffffffd9;--text:#2a1020;--accent:#e11d48;--accent2:#7c3aed;--chip:#fff;--box-sizing:border-box;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#2b0a3d;--bg2:#4a0d1f;--card:#1b0b24d9;--text:#fff1f7;--chip:#2d1238;color-scheme:dark}}
+:root[data-theme="dark"]{--bg1:#2b0a3d;--bg2:#4a0d1f;--card:#1b0b24d9;--text:#fff1f7;--chip:#2d1238;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--text);background:linear-gradient(135deg,var(--bg1),var(--bg2));overflow-x:hidden}
+main{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:28px 18px 40px;text-align:center}
+h1{font-size:clamp(2rem,8vw,3rem);margin:.2em 0 .1em;line-height:1.05}
+h1 span{color:var(--accent)}
+p.sub{margin:0 0 20px;opacity:.85}
+.card{background:var(--card);backdrop-filter:blur(6px);border-radius:24px;padding:22px 18px;box-shadow:0 10px 40px #0003}
+label{display:block;font-weight:700;margin-bottom:8px}
+select{width:100%;font-size:1.1rem;padding:12px;border-radius:14px;border:3px solid var(--accent2);background:var(--chip);color:var(--text)}
+button{margin-top:18px;width:100%;font-size:1.5rem;font-weight:900;letter-spacing:.04em;padding:18px;border:0;border-radius:999px;color:#fff;background:radial-gradient(circle at 30% 25%,#ff6b6b,var(--accent) 60%,#8b0a26);box-shadow:0 8px 0 #7a0a22,0 14px 24px #0004;cursor:pointer;transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(6px);box-shadow:0 2px 0 #7a0a22}
+button:disabled{opacity:.6;cursor:wait}
+#stage{position:relative;height:150px;margin-top:14px;font-size:4rem;display:flex;align-items:center;justify-content:center}
+#msg{font-weight:800;font-size:1.25rem;min-height:1.6em}
+#log{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.chip{background:var(--chip);padding:6px 12px;border-radius:999px;font-size:.9rem;box-shadow:0 2px 6px #0002;animation:pop .4s}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.float{position:fixed;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font-weight:800;font-size:clamp(.95rem,3.6vw,1.4rem);padding:8px 16px;border-radius:999px;background:var(--chip);color:var(--text);box-shadow:0 4px 14px #0003;will-change:transform,opacity}
+.mapwrap{position:relative;overflow:hidden;margin-bottom:16px;border-radius:16px}
+#map{width:100%;height:auto;display:block;touch-action:none;cursor:grab;user-select:none}
+.zoom{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}
+button.zb{margin:0;width:38px;height:38px;padding:0;font-size:1.4rem;line-height:1;border-radius:10px;color:var(--text);background:var(--chip);box-shadow:0 2px 6px #0004;cursor:pointer}
+button.zb:active:not(:disabled){transform:none;box-shadow:0 1px 3px #0005}
+.sea{fill:rgba(70,130,220,.28)}
+.land{fill:#7cc58a;stroke:#3f8a57;stroke-width:.35;stroke-linejoin:round}
+.ice{fill:#f2f8ff;stroke:#b9cde3;stroke-width:.35}
+.lake{fill:#8ec3ee;stroke:#3f8a57;stroke-width:.3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .land{fill:#4f9d68}}
+:root[data-theme="dark"] .land{fill:#4f9d68}
+.pin{cursor:pointer}
+.dot{fill:var(--accent);stroke:#fff;stroke-width:.6;transform-box:fill-box;transform-origin:center}
+.dot.sel{animation:pulse .9s infinite}
+.dot.dead{fill:#111;stroke:#ff9d2e;animation:none}
+@keyframes pulse{50%{transform:scale(1.9)}}
+.lbl{font-size:7px;font-weight:800;fill:var(--text);paint-order:stroke;stroke:var(--chip);stroke-width:2px;text-anchor:middle;pointer-events:none}
+.blast{fill:#ffb020;transform-box:fill-box;transform-origin:center;animation:blast 1.3s ease-out forwards}
+@keyframes blast{from{transform:scale(0);opacity:1}to{transform:scale(2.2);opacity:0}}
+.mis{font-size:9px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+.shake{animation:shake .6s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-10px,6px)}40%{transform:translate(10px,-6px)}60%{transform:translate(-8px,-4px)}80%{transform:translate(8px,4px)}}
+@media (prefers-reduced-motion:reduce){.shake,.chip{animation:none}}
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>Andrea’s <span>Big Red Button</span></h1>
+  <p class="sub">Only the world’s most awesome friend gets the launch codes.</p>
+  <div class="card">
+    <div class="mapwrap"><svg id="map" viewBox="0 0 360 180" role="img" aria-label="World map: tap a dot to choose a target. Scroll or pinch to zoom, drag to move."></svg><div class="zoom"><button class="zb" id="zi" title="Zoom in" aria-label="Zoom in">+</button><button class="zb" id="zo" title="Zoom out" aria-label="Zoom out">−</button><button class="zb" id="zr" title="Reset view" aria-label="Reset view">↺</button></div></div>
+    <label for="c">Choose your target</label>
+    <select id="c"><option value="">— pick a country —</option></select>
+    <button id="go">NUKE IT 🚀</button>
+    <div id="stage" aria-live="polite"></div>
+    <div id="msg"></div>
+    <div id="log"></div>
+  </div>
+</main>
+<div id="flash"></div>
+<script>
+var countries="Afghanistan,Argentina,Australia,Austria,Belgium,Brazil,Canada,Chile,China,Colombia,Cuba,Denmark,Egypt,Finland,France,Germany,Greece,India,Indonesia,Iran,Iraq,Ireland,Israel,Italy,Japan,Kenya,Mexico,Morocco,Netherlands,New Zealand,Nigeria,Norway,Pakistan,Peru,Philippines,Poland,Portugal,Russia,Saudi Arabia,South Africa,South Korea,Spain,Sweden,Switzerland,Thailand,Turkey,Ukraine,United Arab Emirates,United Kingdom,United States,Vietnam,UNI Bolton,Mordor".split(",");
+var compliments=["Andrea is the best friend ever 💖","So awesome ✨","Truly amazing human 🌟","Heart of pure gold 💛","Funniest person in the room 😂","Andrea, you’re a legend 👑","Kindest soul around 🥹","Always there when it counts 🫶","Brilliant and beautiful 🌸","World-class friend, 10/10 🏆","Makes everything more fun 🎉","Andrea = pure sunshine ☀️","Unstoppable energy ⚡","Absolutely iconic 💅","Better than all the countries combined 🌍","Thank you for being you 💞"];
+var sel=document.getElementById("c"),btn=document.getElementById("go"),stage=document.getElementById("stage"),msg=document.getElementById("msg"),log=document.getElementById("log"),flash=document.getElementById("flash"),app=document.getElementById("app");
+countries.forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;sel.appendChild(o)});
+var NS="http://www.w3.org/2000/svg",map=document.getElementById("map"),dots={},coords={"Afghanistan":[67,33],"Argentina":[-64,-34],"Australia":[134,-25],"Austria":[14,47],"Belgium":[4.5,50.5],"Brazil":[-52,-10],"Canada":[-100,58],"Chile":[-71,-33],"China":[104,35],"Colombia":[-74,4],"Cuba":[-79,22],"Denmark":[10,56],"Egypt":[30,27],"Finland":[26,64],"France":[2,46],"Germany":[10,51],"Greece":[22,39],"India":[79,22],"Indonesia":[114,-1],"Iran":[53,32],"Iraq":[44,33],"Ireland":[-8,53],"Israel":[35,31],"Italy":[12,42],"Japan":[138,37],"Kenya":[38,0],"Mexico":[-102,23],"Morocco":[-6,32],"Netherlands":[5,52],"New Zealand":[174,-40],"Nigeria":[8,9],"Norway":[9,61],"Pakistan":[69,30],"Peru":[-75,-10],"Philippines":[122,13],"Poland":[19,52],"Portugal":[-8,39.5],"Russia":[95,62],"Saudi Arabia":[45,24],"South Africa":[24,-29],"South Korea":[128,36],"Spain":[-4,40],"Sweden":[16,62],"Switzerland":[8,46.8],"Thailand":[101,15],"Turkey":[35,39],"Ukraine":[31,49],"United Arab Emirates":[54,24],"United Kingdom":[-2,54],"United States":[-98,39],"Vietnam":[107,16],"UNI Bolton":[-35,32],"Mordor":[70,44]};
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);(p||map).appendChild(e);return e}
+el("rect",{width:360,height:180,class:"sea"});
+el("polygon",{points:"0,165 40,160 80,166 120,162 160,168 200,161 240,166 280,160 320,165 360,162 360,180 0,180",class:"ice"});
+["12,24 18,20 24,18.5 39,20.5 52,20 65,22 85,22 95,20 98,24 86,28 87,33 98,35 101,38 102,32 103,28 110,29 115,30 119,34 124,38 120,42 115,41 116,45 110,47 106,50 104,53 99,59 100,64 98,63 96,60 91,60 86,60.5 83,64 82.5,68 85,71.5 89,71 90,69 93,68.5 92,74 96,74.5 97,80 100,81 102.5,81.5 98,82 94,79 89,76 84,74 75,70 74,67 70,67 65,61 63,57.5 59.5,55.5 56,50 56,44 57,41 52,39 47,35 40,30.5 32,30 28,31 22,33.5 18,35 20,31.5 15,29.5 15,27.5 18,26 12,24.5","100,17 112,20 118,24 110,27 102,25 95,20","62,18 80,17 80,21.5 65,21","107,12 120,8 150,6.5 160,10 162,16 158,20 148,22 140,25 137,30 130,28 127,23 125,19 112,14","102.5,81.5 105,79 109,78 115,79.5 119,79.5 123,84 128,85 130,89 136,92 145,95 145,99 141,105 139,112 132,116 131,119 127,124 123,125 123,128 118,129 115,131 115,135 112,140 111,142 112,144 108,144 105,140 106,133 107,127 108.5,120 109.5,110 104,104 99,96 100,92 100,89 102,88 103,86","171,53 171,47 178,46.5 179,44 175.5,41.5 178.5,40.5 182,39 184,38 188,36 188,34 190.5,32.5 190.5,35 194,36 200,35.5 201,33 204,31 210,30 210,26 215,24 220,23 224,21.5 235,22 240,21 250,17 260,17 270,14 285,12.5 292,16 308,18 320,18 330,19 340,20.5 350,20 360,21.5 360,25 358,26 350,30 343,31 343,33 340,36 336,39 336,33 331,30.5 323,31 315,35.5 321,38 320,42 315,46.5 310,47.5 309,52 306.5,55.5 306,52.5 305,50.5 301.5,50 302,53 299,55 301,59 300,63 297,66.5 290,69 288,68.5 286,71 289,77 287,79.5 285,81.5 281,77.5 280,76.5 279,80 280,84 283.5,88.5 281,87 278.5,82 278,77 277.5,73.5 274.5,73 274,70.5 272,69 270,68 266.5,70 260,74.5 260,80 257,82 255,78 252.5,69 250,69 247,65.5 242,65 237,64.5 236.5,63 234,63.5 230.5,60.5 228,60 228.5,62 230,63.5 231.5,65.5 234,66 236,64 239.5,67.5 238,71 235,73 232,74 225,77 223,77 219,69 215,62 215,58 216,54 210,53.5 207,53 206,50 208.5,49 216,48 221,49 221.5,48 218,45.5 217,43 213,44 210,44 208.5,46.5 208,48.5 206,49 203,50 204,52 202,53.5 201,51.5 199.5,49.5 199,48 195,45 193.5,44.5 192.5,46 196,48.5 198.5,49.8 196.5,52 195.7,50 192,48 190,46 188.5,45.7 186,47 183,46.8 183.2,48 180,51 179,52.5 174.5,54","185,31.5 185,28 192,24 196,21 202,19.5 210,20 208,23 210,27 207,29.5 202,29.5 201,26 202,24 199,25.5 197,29.5 198,31 196,33.5 193,34.5 191,32 188,32","174.5,54.2 178,55 183,53.2 190,52.8 191,56.5 195,57.5 199,59.7 202,57.2 205,58.3 212,58.8 212.5,60 214.5,64.5 217,69 219,74 223,77.5 231,78.2 229,84 225,88 221,92 219.5,96 220.5,101 220.5,105 215,110 215.5,114 212.8,116 212.5,118.5 207,123.5 200,124.8 198.4,124 194.5,117 191.7,107 193.5,102 192,95 189,91 189.5,86 185,85.7 178,85 172,85.5 167,82 163,75.5 163.5,71 167,62.5 170,60 170.3,58.5 173.5,56","293.5,112 294,116 295,124 298,125 304,123.5 311,121.5 315.5,124.5 318,125 320,128 327,128.5 330,127 333,120 333.5,115 330,112 326,109 325.5,105 323.5,102.5 322,100.7 321.5,105 320,107.5 316,105 316.5,102 311,102 309.5,105 306,104 302,107.5 298,110","174.5,40 181.5,39 181.5,37 179.5,34.5 178,32.5 176.5,31.4 174,33 177,35 177,37 175,38 176,39","311,56 315,56.3 319,55 320.8,52 322,50 320,49 319.5,51.5 316.5,53 313,54.5","311,90.8 321,92.5 327,96 330.5,100.5 323,99 318,98 314,93","275.5,84.5 278,86 286,93 285.5,95.8 281,93"].forEach(function(p){el("polygon",{points:p,class:"land"})});
+el("polygon",{points:"227,45 231,43 233,45 233,49 234,52 230,53 229,50 227.5,47",class:"lake"});
+[[124,41.5,3,2],[101,68,5,1.2],[110,71,2.5,1.2],[161,25.2,4,2],[172,36.7,2.3,2.2],[227,109,3,7],[260.7,82.2,1.5,2],[194,52.4,2,1.3],[189,50,1.2,2.2],[196,12,5,2],[238,16,2.5,6],[322.5,46.7,3,2.2],[311,57.5,1.5,2],[301,66.2,1,2],[301,74,2,3],[305.5,82.5,3,2.5],[290,97.5,8,1.2],[294,89.5,6,5.5],[301,92,3,4],[322.7,40,1,4],[326.5,132,2.5,1.8],[355.5,128.5,2,3.5],[350,134,3,4]].forEach(function(b){el("ellipse",{cx:b[0],cy:b[1],rx:b[2],ry:b[3],class:"land"})});
+var iso={"Afghanistan":"AF","Argentina":"AR","Australia":"AU","Austria":"AT","Belgium":"BE","Brazil":"BR","Canada":"CA","Chile":"CL","China":"CN","Colombia":"CO","Cuba":"CU","Denmark":"DK","Egypt":"EG","Finland":"FI","France":"FR","Germany":"DE","Greece":"GR","India":"IN","Indonesia":"ID","Iran":"IR","Iraq":"IQ","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kenya":"KE","Mexico":"MX","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Nigeria":"NG","Norway":"NO","Pakistan":"PK","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Russia":"RU","Saudi Arabia":"SA","South Africa":"ZA","South Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","United Kingdom":"GB","United States":"US","Vietnam":"VN"};
+function flag(n){var c=iso[n];return c?String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)})):({"UNI Bolton":"🎓","Mordor":"🌋"})[n]}
+var lbl=el("text",{class:"lbl"});
+function pick(n){Object.keys(dots).forEach(function(k){dots[k].d.classList.remove("sel")});lbl.textContent="";if(n&&dots[n]){dots[n].d.classList.add("sel");lbl.textContent=n;lbl.setAttribute("x",Math.min(Math.max(dots[n].x,25),335));lbl.setAttribute("y",dots[n].y-5)}}
+Object.keys(coords).forEach(function(n){var x=coords[n][0]+180,y=90-coords[n][1],g=el("g",{class:"pin"});el("title",{},g).textContent=n;var h=el("circle",{cx:x,cy:y,r:6,fill:"transparent"},g);var d=el("circle",{cx:x,cy:y,r:2.4,class:"dot"},g);g.onclick=function(){if(d.classList.contains("dead")||btn.disabled||dragged)return;sel.value=n;pick(n)};dots[n]={d:d,h:h,x:x,y:y}});
+el("g",{},map).appendChild(lbl);
+sel.onchange=function(){pick(sel.value)};
+var vb={x:0,y:0,w:360,h:180},pts={},moved=0,dragged=false;
+function setVB(){vb.w=Math.min(360,Math.max(45,vb.w));vb.h=vb.w/2;vb.x=Math.min(Math.max(vb.x,0),360-vb.w);vb.y=Math.min(Math.max(vb.y,0),180-vb.h);map.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);var z=vb.w/360,dr=2.4*Math.sqrt(z);Object.keys(dots).forEach(function(k){dots[k].d.setAttribute("r",dr);dots[k].h.setAttribute("r",Math.max(dr+.4,6*z))});lbl.style.fontSize=(7*Math.sqrt(z))+"px"}
+function zoomAt(f,sx,sy){var nw=Math.min(360,Math.max(45,vb.w/f)),k=nw/vb.w;vb.x=sx-(sx-vb.x)*k;vb.y=sy-(sy-vb.y)*k;vb.w=nw;setVB()}
+function toSvg(cx,cy){var r=map.getBoundingClientRect();return[vb.x+(cx-r.left)/r.width*vb.w,vb.y+(cy-r.top)/r.height*vb.h]}
+function mid(){return[vb.x+vb.w/2,vb.y+vb.h/2]}
+document.getElementById("zi").onclick=function(){var m=mid();zoomAt(1.6,m[0],m[1])};
+document.getElementById("zo").onclick=function(){var m=mid();zoomAt(1/1.6,m[0],m[1])};
+document.getElementById("zr").onclick=function(){vb={x:0,y:0,w:360,h:180};setVB()};
+map.addEventListener("wheel",function(e){e.preventDefault();var p=toSvg(e.clientX,e.clientY);zoomAt(e.deltaY<0?1.2:1/1.2,p[0],p[1])},{passive:false});
+map.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest(".zoom"))return;pts[e.pointerId]=[e.clientX,e.clientY];if(Object.keys(pts).length===1){moved=0;dragged=false}});
+window.addEventListener("pointermove",function(e){var o=pts[e.pointerId];if(!o)return;var ids=Object.keys(pts),r=map.getBoundingClientRect();if(ids.length===1){var dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved>6)dragged=true;if(dragged){vb.x-=dx/r.width*vb.w;vb.y-=dy/r.height*vb.h;setVB()}}else if(ids.length===2){var q=pts[ids[0]==e.pointerId?ids[1]:ids[0]],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);dragged=true;if(d0>0&&d1>0){var p=toSvg((e.clientX+q[0])/2,(e.clientY+q[1])/2);zoomAt(d1/d0,p[0],p[1])}}pts[e.pointerId]=[e.clientX,e.clientY]});
+function endPtr(e){delete pts[e.pointerId];setTimeout(function(){if(!Object.keys(pts).length)dragged=false},60)}
+window.addEventListener("pointerup",endPtr);window.addEventListener("pointercancel",endPtr);
+var missile=null;
+function mapLaunch(n){var t=dots[n];if(!t)return;missile=el("text",{x:t.x,y:-5,class:"mis","text-anchor":"middle"});missile.textContent="🚀";var m=missile,s=performance.now();(function f(now){var p=Math.min((now-s)/1100,1),y=-5+(t.y+5)*p*p;m.setAttribute("y",y);m.setAttribute("transform","rotate(135 "+t.x+" "+y+")");if(p<1)requestAnimationFrame(f)})(s)}
+function mapBoom(n){var t=dots[n];if(!t)return;if(missile){missile.remove();missile=null}var b=el("circle",{cx:t.x,cy:t.y,r:12,class:"blast"}),e=el("text",{x:t.x,y:t.y+4,"text-anchor":"middle",class:"blast"});e.style.fontSize="14px";e.textContent="💥";setTimeout(function(){b.remove();e.remove()},1400);t.d.classList.remove("sel");t.d.classList.add("dead");pick("")}
+
+function rnd(a,b){return a+Math.random()*(b-a)}
+function spawn(){
+  if(document.querySelectorAll(".float").length>13)return;
+  var e=document.createElement("div");e.className="float";
+  e.textContent=compliments[Math.floor(Math.random()*compliments.length)];
+  document.body.appendChild(e);
+  var w=innerWidth,h=innerHeight,r=e.getBoundingClientRect();
+  var side=Math.random()<.5,x0=side?-r.width-20:w+20,x1=side?w+20:-r.width-20;
+  if(Math.random()<.35){x0=rnd(0,Math.max(1,w-r.width));x1=rnd(0,Math.max(1,w-r.width))}
+  var y0=rnd(10,h-60),y1=y0+rnd(-180,180),d=rnd(9000,16000);
+  var a=e.animate([
+    {transform:"translate("+x0+"px,"+y0+"px) rotate("+rnd(-8,8)+"deg)",opacity:0},
+    {opacity:1,offset:.12},
+    {transform:"translate("+((x0+x1)/2)+"px,"+((y0+y1)/2)+"px) rotate("+rnd(-8,8)+"deg)",opacity:1,offset:.5},
+    {opacity:1,offset:.88},
+    {transform:"translate("+x1+"px,"+y1+"px) rotate("+rnd(-8,8)+"deg)",opacity:0}
+  ],{duration:d,easing:"ease-in-out"});
+  a.onfinish=function(){e.remove()};
+}
+for(var i=0;i<6;i++)setTimeout(spawn,i*400);
+setInterval(spawn,900);
+
+btn.onclick=function(){
+  var n=sel.value;
+  if(!n){msg.textContent="Pick a target first, Andrea! 👆";sel.focus();return}
+  btn.disabled=true;msg.textContent="Launching at "+n+"…";stage.textContent="🚀";mapLaunch(n);
+  var m=stage.animate([{transform:"translateY(-120px) rotate(180deg)",opacity:1},{transform:"translateY(40px) rotate(180deg)",opacity:1}],{duration:1100,easing:"ease-in"});
+  m.onfinish=function(){
+    flash.animate([{opacity:1},{opacity:0}],{duration:900});
+    app.classList.add("shake");setTimeout(function(){app.classList.remove("shake")},650);
+    stage.textContent="💥🍄💥";mapBoom(n);
+    stage.animate([{transform:"scale(.2)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:600});
+    msg.textContent=n+" has been nuked! 💥";
+    var c=document.createElement("span");c.className="chip";c.textContent="☢️ "+n;log.appendChild(c);
+    for(var i=0;i<4;i++)setTimeout(spawn,i*150);
+    for(var j=0;j<sel.options.length;j++)if(sel.options[j].value===n){sel.remove(j);break}
+    sel.value="";btn.disabled=false;
+  };
+};
+</script>
+</body>
+</html>
